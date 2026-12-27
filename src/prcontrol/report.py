@@ -27,6 +27,25 @@ def _code_block(value: str) -> list[str]:
     return [fence + "text", text, fence]
 
 
+def _own_tests(rows: list[dict]) -> list[str]:
+    """Answer the reviewer's question about the tests this change brought."""
+    own = [row for row in rows if row.get("change") in ("added", "edited")]
+    unknown = sum(row.get("change", "unknown") == "unknown" for row in rows)
+    lines = ["", "## Tests this change adds or edits", ""]
+    if not own:
+        lines.append("None of the tests that ran was recognised as added or edited by this change.")
+    else:
+        confirmed = sum(row["verdict"] == "fix_confirmed" for row in own)
+        lines.append(f"{confirmed} of {len(own)} fail on base and pass on head (fix_confirmed).")
+        rest = [row for row in own if row["verdict"] != "fix_confirmed"]
+        if rest:
+            lines.append("")
+            lines += [f"- {_inline(row['test'])}: {row['change']}, **{row['verdict']}**" for row in rest]
+    if unknown:
+        lines += ["", f"{unknown} test(s) could not be matched to a function in their file and are marked unknown."]
+    return lines
+
+
 def render_json(payload: dict) -> str:
     return json.dumps(payload, indent=2, sort_keys=True) + "\n"
 
@@ -40,8 +59,8 @@ def render_markdown(payload: dict) -> str:
         "",
         "## Verdicts (selected head tests)",
         "",
-        "| test | base | head | verdict |",
-        "| --- | --- | --- | --- |",
+        "| test | this change | base | head | verdict |",
+        "| --- | --- | --- | --- | --- |",
     ]
     if payload.get("require_clean_worktrees"):
         lines[6:6] = ["- tracked-file integrity policy: before/after each attempt; untracked scratch allowed; not tamper-proof", ""]
@@ -59,7 +78,8 @@ def render_markdown(payload: dict) -> str:
     if payload.get("repeats", 1) > 1:
         lines[6:6] = [f"- repeated stability check: {payload['repeats']} fresh pytest subprocesses per ref; shared worktree, no file reset", ""]
     for row in payload["verdicts"]:
-        lines.append(f"| {_inline(row['test'])} | {row['base'] or '-'} | {row['head'] or '-'} | **{row['verdict']}** |")
+        lines.append(f"| {_inline(row['test'])} | {row.get('change', 'unknown')} | {row['base'] or '-'} | {row['head'] or '-'} | **{row['verdict']}** |")
+    lines += _own_tests(payload["verdicts"])
     for ref, run in payload.get("runs", {}).items():
         if run.get("deselected"):
             lines += ["", f"### {ref}: deselected tests", "",

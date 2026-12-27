@@ -188,6 +188,28 @@ is not installed by pr-control. Remote workers, subprocess-only imports,
 custom schedulers and plugins that rewrite reports remain outside this
 coverage. This is not a sandbox or tamper-proof worker attestation.
 
+## Tests this change adds or edits
+
+A changed test file usually holds many tests the change never touched, and
+those pass on both refs as a matter of course. Each verdict row is labelled
+`added`, `edited`, `unchanged` or `unknown`, the change's own tests are listed
+first, and a report section says how many of them are `fix_confirmed` and
+names the rest (JSON: `verdicts[].change`).
+
+A test counts as edited when its function's arguments, decorators (including
+those on enclosing classes) or body differ from the merge base, or when a name
+its decorators use is defined differently in the same file (for example a
+`CASES` list passed to `parametrize`). Comments, docstrings and line moves do
+not count, and renamed files are followed. The label does not change any
+verdict or exit code.
+
+Limits of the label: changes to fixtures, helpers or data that only the test
+body uses, to `pytestmark`, or to names imported from another file are not
+detected. Tests inherited from a class in another file, or generated at run
+time, are `unknown`. When a file defines the same test twice, for example in
+both branches of an `if`/`else`, the later definition in the file is compared
+even if the other one is what runs.
+
 ## Verdicts
 
 Per changed test:
