@@ -216,3 +216,18 @@ def test_names_used_by_decorators(tmp_path):
         "TestMarked::test_m", "TestAttr::test_h", "test_body")]
     assert list(classify_tests(tmp_path, base, head, ids).values()) == [
         "edited", "edited", "edited", "unchanged", "edited", "edited", "edited", "unchanged"]
+
+
+def test_calls_on_imported_names_do_not_edit_marked_tests(tmp_path):
+    git(tmp_path, "init", "-q")
+    old = """\
+        import pytest
+
+        @pytest.mark.slow
+        def test_marked():
+            assert 1
+        """
+    new = old.replace("import pytest\n", 'import pytest\n        pytest.importorskip("json")\n')
+    base = commit(tmp_path, {"test_i.py": old})
+    head = commit(tmp_path, {"test_i.py": new})
+    assert classify_tests(tmp_path, base, head, ["test_i.py::test_marked"]) == {"test_i.py::test_marked": "unchanged"}

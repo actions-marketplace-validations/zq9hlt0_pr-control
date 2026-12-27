@@ -77,8 +77,13 @@ def _bound(node: ast.AST):
 def _bindings(body, outer: dict[str, list]) -> dict[str, list]:
     """name -> [(source dump, statement)] for everything bound directly in body."""
     found: dict[str, list] = {}
+    imported = set()
     for node in body:
         for name, dump in _bound(node):
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                imported.add(name)
+            elif isinstance(node, ast.Expr) and name in imported:
+                continue  # pytest.importorskip(...) does not redefine pytest
             entry = (dump, node)
             if entry not in found.setdefault(name, []):
                 found[name].append(entry)
