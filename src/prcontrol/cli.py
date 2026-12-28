@@ -23,6 +23,7 @@ from .core import (
     verdicts,
 )
 from .report import render_json, render_markdown
+from .changes import annotate, classify_tests
 from .overlay import plan_overlay, apply_overlay, check_overlay_context
 
 
@@ -142,6 +143,7 @@ def main(argv: list[str] | None = None) -> int:
             head_run = run_repeated_pytest(head_wt, head_wt, "head", targets, args.timeout, args.import_mode, args.test_support, args.repeats, args.per_test_source, args.require_clean_worktrees,
                                            ((head_wt, names),) if args.require_clean_overlays else ())
         rows = verdicts(base_run, head_run)
+        rows = annotate(rows, classify_tests(repo, base_sha, head_sha, [r["test"] for r in rows]))
         summary = Counter(r["verdict"] for r in rows)
         payload = {
             "repo": str(repo),

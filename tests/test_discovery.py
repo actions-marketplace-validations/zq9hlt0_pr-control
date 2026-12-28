@@ -67,5 +67,5 @@ def test_literal_identifiers_keep_markdown_table_structure(make_repo):
     assert data['summary']=={'fix_confirmed':1}
     table=[line for line in md.read_text().splitlines() if line.startswith('| <code>tests/')]
     assert len(table)==1
-    assert table[0].count('|')==5
+    assert table[0].count('|')==6
     assert '&#124;' in table[0] and '&#96;' in table[0] and r'\n' in table[0]
